@@ -1,0 +1,30 @@
+name: TinyASR native verification
+on:
+  push:
+    branches: [uzbek-voice-improvements]
+    paths:
+      - 'native/tinyasr-jni/**'
+      - '.github/workflows/tinyasr-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arm64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native library
+        shell: bash
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}"
+          bash native/tinyasr-jni/build-android.sh
+      - name: Verify archive and exported C API
+        run: |
+          cd native/tinyasr-jni/build/out
+          test -s libtinyasr.a
+          test -s tinyasr.h
+          nm -g --defined-only libtinyasr.a > symbols.txt
+          grep -E '[[:space:]]tinyasr_load$' symbols.txt
+          grep -E '[[:space:]]tinyasr_session_push$' symbols.txt
+          grep -E '[[:space:]]tinyasr_session_finish$' symbols.txt
